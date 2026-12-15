@@ -1,0 +1,348 @@
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const healthEl = document.getElementById('health');
+const gameOverEl = document.getElementById('game-over');
+const finalScoreEl = document.getElementById('final-score');
+const restartBtn = document.getElementById('restart-btn');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+// Game State
+let score = 0;
+let health = 100;
+let isGameOver = false;
+let keys = {};
+let mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
+
+// Player Craft (Plane style)
+const player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    speed: 5,
+    angle: 0,
+    radius: 18
+};
+
+let bullets = [];
+let asteroids = [];
+let enemies = [];
+let particles = [];
+let lastShot = 0;
+
+// Input Listeners
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('mousemove', e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+window.addEventListener('mousedown', () => mouse.down = true);
+window.addEventListener('mouseup', () => mouse.down = false);
+
+restartBtn.addEventListener('click', resetGame);
+
+function resetGame() {
+    score = 0;
+    health = 100;
+    isGameOver = false;
+    player.x = canvas.width / 2;
+    player.y = canvas.height / 2;
+    bullets = [];
+    asteroids = [];
+    enemies = [];
+    particles = [];
+    scoreEl.innerText = score;
+    healthEl.innerText = health;
+    gameOverEl.classList.add('hidden');
+    requestAnimationFrame(gameLoop);
+}
+
+function spawnEntities() {
+    // Spawn Asteroids from any edge (must dodge)
+    if (Math.random() < 0.03) {
+        const edge = Math.floor(Math.random() * 4);
+        let x, y;
+        if (edge === 0) { x = Math.random() * canvas.width; y = -30; }
+        else if (edge === 1) { x = canvas.width + 30; y = Math.random() * canvas.height; }
+        else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 30; }
+        else { x = -30; y = Math.random() * canvas.height; }
+
+        const angle = Math.atan2(player.y - y + (Math.random() - 0.5) * 300, player.x - x + (Math.random() - 0.5) * 300);
+        const speed = 2 + Math.random() * 3;
+        const radius = 15 + Math.random() * 20;
+
+        // Generate jagged polygon shape
+        const vertices = [];
+        const points = 8;
+        for (let i = 0; i < points; i++) {
+            const a = (i / points) * Math.PI * 2;
+            const r = radius * (0.7 + Math.random() * 0.5);
+            vertices.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        }
+
+        asteroids.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius,
+            vertices,
+            rot: 0,
+            rotSpeed: (Math.random() - 0.5) * 0.05
+        });
+    }
+
+    // Spawn Enemy Ships (shoot to destroy)
+    if (Math.random() < 0.015) {
+        const edge = Math.floor(Math.random() * 4);
+        let x, y;
+        if (edge === 0) { x = Math.random() * canvas.width; y = -30; }
+        else if (edge === 1) { x = canvas.width + 30; y = Math.random() * canvas.height; }
+        else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 30; }
+        else { x = -30; y = Math.random() * canvas.height; }
+
+        enemies.push({
+            x, y,
+            speed: 2.2,
+            radius: 16
+        });
+    }
+}
+
+function createExplosion(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 4;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            color
+        });
+    }
+}
+
+function update() {
+    // Player Movement (WASD or Arrow Keys)
+    if ((keys['w'] || keys['arrowup']) && player.y > player.radius) player.y -= player.speed;
+    if ((keys['s'] || keys['arrowdown']) && player.y < canvas.height - player.radius) player.y += player.speed;
+    if ((keys['a'] || keys['arrowleft']) && player.x > player.radius) player.x -= player.speed;
+    if ((keys['d'] || keys['arrowright']) && player.x < canvas.width - player.radius) player.x += player.speed;
+
+    // Aim with mouse
+    player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+    // Shoot with mouse
+    if (mouse.down && Date.now() - lastShot > 150) {
+        bullets.push({
+            x: player.x + Math.cos(player.angle) * 20,
+            y: player.y + Math.sin(player.angle) * 20,
+            vx: Math.cos(player.angle) * 10,
+            vy: Math.sin(player.angle) * 10
+        });
+        lastShot = Date.now();
+    }
+
+    // Update Bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        let b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+            bullets.splice(i, 1);
+        }
+    }
+
+    // Update Asteroids (Indestructible hazards to dodge)
+    for (let i = asteroids.length - 1; i >= 0; i--) {
+        let a = asteroids[i];
+        a.x += a.vx;
+        a.y += a.vy;
+        a.rot += a.rotSpeed;
+
+        // Player collision
+        if (Math.hypot(player.x - a.x, player.y - a.y) < player.radius + a.radius * 0.8) {
+            health -= 25;
+            healthEl.innerText = Math.max(0, health);
+            createExplosion(a.x, a.y, '#0077ff', 15);
+            asteroids.splice(i, 1);
+            if (health <= 0) endGame();
+            continue;
+        }
+
+        // Bullet deflects off asteroids
+        for (let j = bullets.length - 1; j >= 0; j--) {
+            let b = bullets[j];
+            if (Math.hypot(b.x - a.x, b.y - a.y) < a.radius) {
+                createExplosion(b.x, b.y, '#00f3ff', 4);
+                bullets.splice(j, 1);
+            }
+        }
+
+        // Remove if far off-screen
+        if (a.x < -100 || a.x > canvas.width + 100 || a.y < -100 || a.y > canvas.height + 100) {
+            asteroids.splice(i, 1);
+        }
+    }
+
+    // Update Enemy Ships (Chase player, can be shot down)
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        let e = enemies[i];
+        const angle = Math.atan2(player.y - e.y, player.x - e.x);
+        e.x += Math.cos(angle) * e.speed;
+        e.y += Math.sin(angle) * e.speed;
+
+        // Player collision
+        if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) {
+            health -= 20;
+            healthEl.innerText = Math.max(0, health);
+            createExplosion(e.x, e.y, '#00f3ff', 15);
+            enemies.splice(i, 1);
+            if (health <= 0) endGame();
+            continue;
+        }
+
+        // Bullet hits enemy
+        for (let j = bullets.length - 1; j >= 0; j--) {
+            let b = bullets[j];
+            if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
+                score += 100;
+                scoreEl.innerText = score;
+                createExplosion(e.x, e.y, '#00f3ff', 15);
+                enemies.splice(i, 1);
+                bullets.splice(j, 1);
+                break;
+            }
+        }
+    }
+
+    // Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.03;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    spawnEntities();
+}
+
+function draw() {
+    // Trail effect background
+    ctx.fillStyle = 'rgba(2, 8, 19, 0.35)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw Bullets
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#00f3ff';
+    bullets.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Draw Player Spacecraft (Sleek Jet/Plane Silhouette)
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    ctx.strokeStyle = '#00f3ff';
+    ctx.fillStyle = '#041e3a';
+    ctx.lineWidth = 2;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#00f3ff';
+
+    ctx.beginPath();
+    ctx.moveTo(22, 0);          // Nose
+    ctx.lineTo(-10, -16);       // Left Wingtip
+    ctx.lineTo(-6, -4);         // Left Inner Wing
+    ctx.lineTo(-18, -8);        // Left Tailfin
+    ctx.lineTo(-14, 0);         // Exhaust Center
+    ctx.lineTo(-18, 8);         // Right Tailfin
+    ctx.lineTo(-6, 4);          // Right Inner Wing
+    ctx.lineTo(-10, 16);        // Right Wingtip
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw Asteroids (Dark blue rock outlines)
+    asteroids.forEach(a => {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+        ctx.strokeStyle = '#0066cc';
+        ctx.fillStyle = '#031226';
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#0055ff';
+
+        ctx.beginPath();
+        a.vertices.forEach((v, idx) => {
+            if (idx === 0) ctx.moveTo(v.x, v.y);
+            else ctx.lineTo(v.x, v.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    });
+
+    // Draw Enemy Ships (Aggressive cyan/white interceptors)
+    enemies.forEach(e => {
+        const angle = Math.atan2(player.y - e.y, player.x - e.x);
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = '#66ffff';
+        ctx.fillStyle = '#003366';
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#00f3ff';
+
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-12, -12);
+        ctx.lineTo(-6, 0);
+        ctx.lineTo(-12, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    });
+
+    // Draw Particles
+    particles.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+}
+
+function endGame() {
+    isGameOver = true;
+    finalScoreEl.innerText = score;
+    gameOverEl.classList.remove('hidden');
+}
+
+function gameLoop() {
+    if (!isGameOver) {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+gameLoop();
