@@ -98,7 +98,7 @@ function spawnEntities() {
         });
     }
 
-    // Spawn Enemy Ships (shoot to destroy)
+    // Spawn Alien Ships (shoot to destroy)
     if (Math.random() < 0.015) {
         const edge = Math.floor(Math.random() * 4);
         let x, y;
@@ -115,16 +115,18 @@ function spawnEntities() {
     }
 }
 
-function createExplosion(x, y, color, count = 12) {
+function createExplosion(x, y, colors, count = 16) {
+    const palette = Array.isArray(colors) ? colors : [colors];
     for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 1 + Math.random() * 4;
+        const speed = 1 + Math.random() * 4.5;
         particles.push({
             x, y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             life: 1,
-            color
+            size: 2.5 + Math.random() * 2.5,
+            color: palette[i % palette.length]
         });
     }
 }
@@ -192,7 +194,7 @@ function update() {
         }
     }
 
-    // Update Enemy Ships (Chase player, can be shot down)
+    // Update Alien Ships (Chase player, can be shot down)
     for (let i = enemies.length - 1; i >= 0; i--) {
         let e = enemies[i];
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
@@ -203,19 +205,19 @@ function update() {
         if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) {
             health -= 20;
             healthEl.innerText = Math.max(0, health);
-            createExplosion(e.x, e.y, '#00f3ff', 15);
+            createExplosion(e.x, e.y, ['#ff7b00', '#111111'], 18);
             enemies.splice(i, 1);
             if (health <= 0) endGame();
             continue;
         }
 
-        // Bullet hits enemy
+        // Bullet hits alien ship -> orange and black explosion
         for (let j = bullets.length - 1; j >= 0; j--) {
             let b = bullets[j];
             if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
                 score += 100;
                 scoreEl.innerText = score;
-                createExplosion(e.x, e.y, '#00f3ff', 15);
+                createExplosion(e.x, e.y, ['#ff7b00', '#0b0b0d', '#ff5500'], 22);
                 enemies.splice(i, 1);
                 bullets.splice(j, 1);
                 break;
@@ -228,7 +230,7 @@ function update() {
         let p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.life -= 0.03;
+        p.life -= 0.025;
         if (p.life <= 0) particles.splice(i, 1);
     }
 
@@ -296,17 +298,17 @@ function draw() {
         ctx.restore();
     });
 
-    // Draw Enemy Ships (Aggressive cyan/white interceptors)
+    // Draw Alien Ships (Purple interceptors)
     enemies.forEach(e => {
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
         ctx.save();
         ctx.translate(e.x, e.y);
         ctx.rotate(angle);
-        ctx.strokeStyle = '#66ffff';
-        ctx.fillStyle = '#003366';
+        ctx.strokeStyle = '#d580ff';
+        ctx.fillStyle = '#5a189a';
         ctx.lineWidth = 2;
         ctx.shadowBlur = 12;
-        ctx.shadowColor = '#00f3ff';
+        ctx.shadowColor = '#b5179e';
 
         ctx.beginPath();
         ctx.moveTo(16, 0);
@@ -323,8 +325,10 @@ function draw() {
     particles.forEach(p => {
         ctx.globalAlpha = p.life;
         ctx.fillStyle = p.color;
+        ctx.shadowBlur = p.color === '#0b0b0d' || p.color === '#111111' ? 0 : 10;
+        ctx.shadowColor = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size || 2.5, 0, Math.PI * 2);
         ctx.fill();
     });
     ctx.globalAlpha = 1;
