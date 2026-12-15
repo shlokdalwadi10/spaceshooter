@@ -1,7 +1,10 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+const levelEl = document.getElementById('level');
 const scoreEl = document.getElementById('score');
 const healthEl = document.getElementById('health');
+const levelBannerEl = document.getElementById('level-banner');
+const bannerLevelEl = document.getElementById('banner-level');
 const gameOverEl = document.getElementById('game-over');
 const finalScoreEl = document.getElementById('final-score');
 const restartBtn = document.getElementById('restart-btn');
@@ -15,9 +18,12 @@ window.addEventListener('resize', () => {
 });
 
 // Game State
+const POINTS_PER_LEVEL = 500;
+let level = 1;
 let score = 0;
 let health = 100;
 let isGameOver = false;
+let bannerTimeout = null;
 let keys = {};
 let mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
 
@@ -48,16 +54,40 @@ window.addEventListener('mouseup', () => mouse.down = false);
 
 restartBtn.addEventListener('click', resetGame);
 
+function showLevelBanner(newLevel) {
+    bannerLevelEl.innerText = newLevel;
+    levelBannerEl.classList.remove('hidden');
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+        levelBannerEl.classList.add('hidden');
+    }, 1600);
+}
+
+function checkLevelUp() {
+    const calculatedLevel = 1 + Math.floor(score / POINTS_PER_LEVEL);
+    if (calculatedLevel > level) {
+        level = calculatedLevel;
+        levelEl.innerText = level;
+        health = Math.min(100, health + 15);
+        healthEl.innerText = health;
+        showLevelBanner(level);
+    }
+}
+
 function resetGame() {
+    level = 1;
     score = 0;
     health = 100;
     isGameOver = false;
+    clearTimeout(bannerTimeout);
+    levelBannerEl.classList.add('hidden');
     player.x = canvas.width / 2;
     player.y = canvas.height / 2;
     bullets = [];
     asteroids = [];
     enemies = [];
     particles = [];
+    levelEl.innerText = level;
     scoreEl.innerText = score;
     healthEl.innerText = health;
     gameOverEl.classList.add('hidden');
@@ -65,8 +95,13 @@ function resetGame() {
 }
 
 function spawnEntities() {
+    // Difficulty scales smoothly with each level (capped so it stays playable)
+    const difficultyBoost = Math.min(level - 1, 8);
+    const asteroidSpawnChance = Math.min(0.03 + difficultyBoost * 0.005, 0.07);
+    const enemySpawnChance = Math.min(0.015 + difficultyBoost * 0.003, 0.04);
+
     // Spawn Asteroids from any edge (must dodge)
-    if (Math.random() < 0.03) {
+    if (Math.random() < asteroidSpawnChance) {
         const edge = Math.floor(Math.random() * 4);
         let x, y;
         if (edge === 0) { x = Math.random() * canvas.width; y = -30; }
@@ -75,7 +110,7 @@ function spawnEntities() {
         else { x = -30; y = Math.random() * canvas.height; }
 
         const angle = Math.atan2(player.y - y + (Math.random() - 0.5) * 300, player.x - x + (Math.random() - 0.5) * 300);
-        const speed = 2 + Math.random() * 3;
+        const speed = 2 + Math.random() * 2.5 + difficultyBoost * 0.25;
         const radius = 15 + Math.random() * 20;
 
         // Generate jagged polygon shape
@@ -99,7 +134,7 @@ function spawnEntities() {
     }
 
     // Spawn Alien Ships (shoot to destroy)
-    if (Math.random() < 0.015) {
+    if (Math.random() < enemySpawnChance) {
         const edge = Math.floor(Math.random() * 4);
         let x, y;
         if (edge === 0) { x = Math.random() * canvas.width; y = -30; }
@@ -109,7 +144,7 @@ function spawnEntities() {
 
         enemies.push({
             x, y,
-            speed: 2.2,
+            speed: 2.2 + difficultyBoost * 0.2,
             radius: 16
         });
     }
@@ -217,6 +252,7 @@ function update() {
             if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
                 score += 100;
                 scoreEl.innerText = score;
+                checkLevelUp();
                 createExplosion(e.x, e.y, ['#ff7b00', '#0b0b0d', '#ff5500'], 22);
                 enemies.splice(i, 1);
                 bullets.splice(j, 1);
