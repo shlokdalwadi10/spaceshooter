@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electric Blue Space Shooter</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="ui">
+        <div>SCORE: <span id="score">0</span></div>
+        <div>HEALTH: <span id="health">100</span>%</div>
+    </div>
+    <div id="game-over" class="hidden">
+        <h1>SYSTEM FAILURE</h1>
+        <p>Final Score: <span id="final-score">0</span></p>
+        <button id="restart-btn">REBOOT SYSTEM</button>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <script src="game.js"></script>
+</body>
+</html>
