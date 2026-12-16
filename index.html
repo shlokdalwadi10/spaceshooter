@@ -3,23 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Electric Blue Space Shooter</title>
+    <title>Themed Space Shooter — 10 Realms</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="ui">
-        <div>LEVEL: <span id="level">1</span></div>
+        <div>LEVEL: <span id="level">1</span> / 10</div>
+        <div>THEME: <span id="theme-name">ELECTRIC CYBER</span></div>
         <div>SCORE: <span id="score">0</span></div>
         <div>HEALTH: <span id="health">100</span>%</div>
     </div>
-    <div id="level-banner" class="hidden" style="position:fixed;top:18%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold;letter-spacing:3px;text-shadow:0 0 18px #00f3ff;pointer-events:none;">
-        LEVEL <span id="banner-level">2</span>
+
+    <div id="level-banner" class="hidden">
+        <div id="banner-title">LEVEL 2 — SAKURA BLOSSOM</div>
+        <div id="banner-unlock">UNLOCKED: PETAL FAN [2]</div>
     </div>
+
+    <div id="hotbar" aria-label="Weapon Inventory"></div>
+
+    <div id="admin-panel" class="hidden">
+        <div id="admin-box">
+            <h2>ADMIN OVERRIDE</h2>
+            <div id="admin-auth">
+                <p>Enter Admin Passcode:</p>
+                <input type="password" id="admin-pass-input" placeholder="Passcode" autocomplete="off">
+                <button type="button" id="admin-unlock-btn">AUTHENTICATE</button>
+                <p id="admin-error" class="hidden">ACCESS DENIED</p>
+            </div>
+            <div id="admin-controls" class="hidden">
+                <p>Jump to Level (1–10):</p>
+                <div id="admin-level-buttons"></div>
+                <div class="admin-actions">
+                    <button type="button" id="admin-all-weapons-btn">UNLOCK ALL WEAPONS</button>
+                    <button type="button" id="admin-heal-btn">FULL HEALTH</button>
+                    <button type="button" id="admin-close-btn">RESUME GAME</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="game-over" class="hidden">
-        <h1>SYSTEM FAILURE</h1>
+        <h1 id="end-title">SYSTEM FAILURE</h1>
+        <p id="end-subtitle">Your ship was destroyed in combat.</p>
         <p>Final Score: <span id="final-score">0</span></p>
-        <button id="restart-btn">REBOOT SYSTEM</button>
+        <button type="button" id="restart-btn">REBOOT SYSTEM</button>
     </div>
+
     <canvas id="gameCanvas"></canvas>
     <script src="game.js"></script>
 </body>
