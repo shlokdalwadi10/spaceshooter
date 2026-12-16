@@ -9,17 +9,18 @@ const gameOverEl = document.getElementById('game-over');
 const finalScoreEl = document.getElementById('final-score');
 const restartBtn = document.getElementById('restart-btn');
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-
-window.addEventListener('resize', () => {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-});
+function resizeCanvas() {
+    canvas.width = Math.max(300, window.innerWidth);
+    canvas.height = Math.max(200, window.innerHeight);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
 
 // Game State
 const POINTS_PER_LEVEL = 500;
 const HEALTH_BOTTLE_HEAL = 35;
+const BOTTLE_SPAWN_MS = 12500;
+
 let level = 1;
 let score = 0;
 let health = 100;
@@ -45,19 +46,27 @@ let particles = [];
 let lastShot = 0;
 let lastBottleSpawn = Date.now();
 
-// Input Listeners
-window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+});
+window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+});
 window.addEventListener('mousemove', e => {
     mouse.x = e.clientX;
     mouse.y = e.clientY;
 });
-window.addEventListener('mousedown', () => mouse.down = true);
-window.addEventListener('mouseup', () => mouse.down = false);
+window.addEventListener('mousedown', () => {
+    mouse.down = true;
+});
+window.addEventListener('mouseup', () => {
+    mouse.down = false;
+});
 
 restartBtn.addEventListener('click', resetGame);
 
 function showLevelBanner(newLevel) {
+    if (!levelBannerEl || !bannerLevelEl) return;
     bannerLevelEl.innerText = newLevel;
     levelBannerEl.classList.remove('hidden');
     clearTimeout(bannerTimeout);
@@ -70,9 +79,9 @@ function checkLevelUp() {
     const calculatedLevel = 1 + Math.floor(score / POINTS_PER_LEVEL);
     if (calculatedLevel > level) {
         level = calculatedLevel;
-        levelEl.innerText = level;
+        if (levelEl) levelEl.innerText = level;
         health = Math.min(100, health + 15);
-        healthEl.innerText = health;
+        if (healthEl) healthEl.innerText = health;
         showLevelBanner(level);
     }
 }
@@ -83,7 +92,7 @@ function resetGame() {
     health = 100;
     isGameOver = false;
     clearTimeout(bannerTimeout);
-    levelBannerEl.classList.add('hidden');
+    if (levelBannerEl) levelBannerEl.classList.add('hidden');
     player.x = canvas.width / 2;
     player.y = canvas.height / 2;
     bullets = [];
@@ -92,18 +101,17 @@ function resetGame() {
     healthBottles = [];
     particles = [];
     lastBottleSpawn = Date.now();
-    levelEl.innerText = level;
-    scoreEl.innerText = score;
-    healthEl.innerText = health;
-    gameOverEl.classList.add('hidden');
+    if (levelEl) levelEl.innerText = level;
+    if (scoreEl) scoreEl.innerText = score;
+    if (healthEl) healthEl.innerText = health;
+    if (gameOverEl) gameOverEl.classList.add('hidden');
     requestAnimationFrame(gameLoop);
 }
 
 function spawnEntities() {
-    // Difficulty scales smoothly with each level (capped so it stays playable)
     const difficultyBoost = Math.min(level - 1, 8);
-    const asteroidSpawnChance = Math.min(0.03 + difficultyBoost * 0.005, 0.07);
-    const enemySpawnChance = Math.min(0.015 + difficultyBoost * 0.003, 0.04);
+    const asteroidSpawnChance = Math.min(0.035 + difficultyBoost * 0.005, 0.075);
+    const enemySpawnChance = Math.min(0.018 + difficultyBoost * 0.003, 0.045);
 
     // Spawn Asteroids from any edge (must dodge)
     if (Math.random() < asteroidSpawnChance) {
@@ -114,11 +122,13 @@ function spawnEntities() {
         else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 30; }
         else { x = -30; y = Math.random() * canvas.height; }
 
-        const angle = Math.atan2(player.y - y + (Math.random() - 0.5) * 300, player.x - x + (Math.random() - 0.5) * 300);
+        const angle = Math.atan2(
+            player.y - y + (Math.random() - 0.5) * 300,
+            player.x - x + (Math.random() - 0.5) * 300
+        );
         const speed = 2 + Math.random() * 2.5 + difficultyBoost * 0.25;
         const radius = 15 + Math.random() * 20;
 
-        // Generate jagged polygon shape
         const vertices = [];
         const points = 8;
         for (let i = 0; i < points; i++) {
@@ -138,7 +148,7 @@ function spawnEntities() {
         });
     }
 
-    // Spawn Alien Ships (shoot to destroy)
+    // Spawn Purple Alien Ships (shoot to destroy)
     if (Math.random() < enemySpawnChance) {
         const edge = Math.floor(Math.random() * 4);
         let x, y;
@@ -154,8 +164,8 @@ function spawnEntities() {
         });
     }
 
-    // Spawn a Green Health Bottle roughly every 12.5 seconds (shoot it for +35 HP)
-    if (Date.now() - lastBottleSpawn > 12500 && healthBottles.length === 0) {
+    // Spawn Green Health Bottle every 12.5 seconds (shoot for +35 HP)
+    if (Date.now() - lastBottleSpawn >= BOTTLE_SPAWN_MS && healthBottles.length === 0) {
         const edge = Math.floor(Math.random() * 4);
         let x, y;
         if (edge === 0) { x = Math.random() * canvas.width; y = -30; }
@@ -196,16 +206,13 @@ function createExplosion(x, y, colors, count = 16) {
 }
 
 function update() {
-    // Player Movement (WASD or Arrow Keys)
     if ((keys['w'] || keys['arrowup']) && player.y > player.radius) player.y -= player.speed;
     if ((keys['s'] || keys['arrowdown']) && player.y < canvas.height - player.radius) player.y += player.speed;
     if ((keys['a'] || keys['arrowleft']) && player.x > player.radius) player.x -= player.speed;
     if ((keys['d'] || keys['arrowright']) && player.x < canvas.width - player.radius) player.x += player.speed;
 
-    // Aim with mouse
     player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
 
-    // Shoot with mouse
     if (mouse.down && Date.now() - lastShot > 150) {
         bullets.push({
             x: player.x + Math.cos(player.angle) * 20,
@@ -216,7 +223,6 @@ function update() {
         lastShot = Date.now();
     }
 
-    // Update Bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
         let b = bullets[i];
         b.x += b.vx;
@@ -226,7 +232,7 @@ function update() {
         }
     }
 
-    // Update Green Health Bottles (Shoot to get +35 HP)
+    // Green Health Bottles (shoot for +35 HP)
     for (let i = healthBottles.length - 1; i >= 0; i--) {
         let hb = healthBottles[i];
         hb.x += hb.vx;
@@ -238,7 +244,7 @@ function update() {
             let b = bullets[j];
             if (Math.hypot(b.x - hb.x, b.y - hb.y) < hb.radius + 6) {
                 health = Math.min(100, health + HEALTH_BOTTLE_HEAL);
-                healthEl.innerText = health;
+                if (healthEl) healthEl.innerText = health;
                 createExplosion(hb.x, hb.y, ['#00ff88', '#80ffdb', '#ffffff'], 18);
                 bullets.splice(j, 1);
                 healthBottles.splice(i, 1);
@@ -253,24 +259,25 @@ function update() {
         }
     }
 
-    // Update Asteroids (Indestructible hazards to dodge)
+    // Asteroids (dodge)
     for (let i = asteroids.length - 1; i >= 0; i--) {
         let a = asteroids[i];
         a.x += a.vx;
         a.y += a.vy;
         a.rot += a.rotSpeed;
 
-        // Player collision
         if (Math.hypot(player.x - a.x, player.y - a.y) < player.radius + a.radius * 0.8) {
             health -= 25;
-            healthEl.innerText = Math.max(0, health);
+            if (healthEl) healthEl.innerText = Math.max(0, health);
             createExplosion(a.x, a.y, '#0077ff', 15);
             asteroids.splice(i, 1);
-            if (health <= 0) endGame();
+            if (health <= 0) {
+                endGame();
+                return;
+            }
             continue;
         }
 
-        // Bullet deflects off asteroids
         for (let j = bullets.length - 1; j >= 0; j--) {
             let b = bullets[j];
             if (Math.hypot(b.x - a.x, b.y - a.y) < a.radius) {
@@ -279,35 +286,35 @@ function update() {
             }
         }
 
-        // Remove if far off-screen
         if (a.x < -100 || a.x > canvas.width + 100 || a.y < -100 || a.y > canvas.height + 100) {
             asteroids.splice(i, 1);
         }
     }
 
-    // Update Alien Ships (Chase player, can be shot down)
+    // Purple Alien Ships (orange and black explosion on hit)
     for (let i = enemies.length - 1; i >= 0; i--) {
         let e = enemies[i];
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
         e.x += Math.cos(angle) * e.speed;
         e.y += Math.sin(angle) * e.speed;
 
-        // Player collision
         if (Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius) {
             health -= 20;
-            healthEl.innerText = Math.max(0, health);
+            if (healthEl) healthEl.innerText = Math.max(0, health);
             createExplosion(e.x, e.y, ['#ff7b00', '#111111'], 18);
             enemies.splice(i, 1);
-            if (health <= 0) endGame();
+            if (health <= 0) {
+                endGame();
+                return;
+            }
             continue;
         }
 
-        // Bullet hits alien ship -> orange and black explosion
         for (let j = bullets.length - 1; j >= 0; j--) {
             let b = bullets[j];
             if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
                 score += 100;
-                scoreEl.innerText = score;
+                if (scoreEl) scoreEl.innerText = score;
                 checkLevelUp();
                 createExplosion(e.x, e.y, ['#ff7b00', '#0b0b0d', '#ff5500'], 22);
                 enemies.splice(i, 1);
@@ -317,7 +324,6 @@ function update() {
         }
     }
 
-    // Update Particles
     for (let i = particles.length - 1; i >= 0; i--) {
         let p = particles[i];
         p.x += p.vx;
@@ -330,11 +336,10 @@ function update() {
 }
 
 function draw() {
-    // Trail effect background
     ctx.fillStyle = 'rgba(2, 8, 19, 0.35)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw Bullets
+    // Bullets
     ctx.fillStyle = '#ffffff';
     ctx.shadowBlur = 10;
     ctx.shadowColor = '#00f3ff';
@@ -344,7 +349,7 @@ function draw() {
         ctx.fill();
     });
 
-    // Draw Green Health Bottles
+    // Green Health Bottles
     healthBottles.forEach(hb => {
         ctx.save();
         ctx.translate(hb.x, hb.y + Math.sin(hb.bob) * 3);
@@ -354,17 +359,14 @@ function draw() {
         ctx.shadowBlur = 14;
         ctx.shadowColor = '#00ff88';
 
-        // Bottle neck
         ctx.fillRect(-4, -15, 8, 5);
         ctx.strokeRect(-4, -15, 8, 5);
 
-        // Bottle body (compatible with all browsers)
         ctx.beginPath();
         ctx.rect(-9, -10, 18, 22);
         ctx.fill();
         ctx.stroke();
 
-        // Plus sign on the bottle
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -376,7 +378,7 @@ function draw() {
         ctx.restore();
     });
 
-    // Draw Player Spacecraft (Sleek Jet/Plane Silhouette)
+    // Player Spacecraft (Electric blue plane silhouette)
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
@@ -387,20 +389,20 @@ function draw() {
     ctx.shadowColor = '#00f3ff';
 
     ctx.beginPath();
-    ctx.moveTo(22, 0);          // Nose
-    ctx.lineTo(-10, -16);       // Left Wingtip
-    ctx.lineTo(-6, -4);         // Left Inner Wing
-    ctx.lineTo(-18, -8);        // Left Tailfin
-    ctx.lineTo(-14, 0);         // Exhaust Center
-    ctx.lineTo(-18, 8);         // Right Tailfin
-    ctx.lineTo(-6, 4);          // Right Inner Wing
-    ctx.lineTo(-10, 16);        // Right Wingtip
+    ctx.moveTo(22, 0);
+    ctx.lineTo(-10, -16);
+    ctx.lineTo(-6, -4);
+    ctx.lineTo(-18, -8);
+    ctx.lineTo(-14, 0);
+    ctx.lineTo(-18, 8);
+    ctx.lineTo(-6, 4);
+    ctx.lineTo(-10, 16);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    // Draw Asteroids (Dark blue rock outlines)
+    // Asteroids
     asteroids.forEach(a => {
         ctx.save();
         ctx.translate(a.x, a.y);
@@ -422,7 +424,7 @@ function draw() {
         ctx.restore();
     });
 
-    // Draw Alien Ships (Purple interceptors)
+    // Purple Alien Ships
     enemies.forEach(e => {
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
         ctx.save();
@@ -445,7 +447,7 @@ function draw() {
         ctx.restore();
     });
 
-    // Draw Particles
+    // Particles
     particles.forEach(p => {
         ctx.globalAlpha = p.life;
         ctx.fillStyle = p.color;
@@ -460,4 +462,21 @@ function draw() {
 }
 
 function endGame() {
-    isGameOver
+    isGameOver = true;
+    if (finalScoreEl) finalScoreEl.innerText = score;
+    if (gameOverEl) gameOverEl.classList.remove('hidden');
+}
+
+function gameLoop() {
+    if (!isGameOver) {
+        try {
+            update();
+            draw();
+        } catch (err) {
+            console.error('Game loop error:', err);
+        }
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+gameLoop();
