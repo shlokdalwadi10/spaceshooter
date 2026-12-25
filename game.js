@@ -29,7 +29,6 @@ const LEVEL_THEMES = {
         name: 'DEFAULT',
         accent: '#00f3ff',
         bgClear: 'rgba(2, 8, 19, 0.35)',
-        bgGrad: ['#020813', '#05152c'],
         asteroidFill: '#031226',
         asteroidStroke: '#0066cc',
         asteroidGlow: '#0055ff',
@@ -42,8 +41,7 @@ const LEVEL_THEMES = {
     2: {
         name: 'WATER',
         accent: '#00e5ff',
-        bgClear: 'rgba(1, 14, 28, 0.35)',
-        bgGrad: ['#010c1a', '#032b44'],
+        bgClear: 'rgba(1, 16, 32, 0.35)',
         asteroidFill: '#042336',
         asteroidStroke: '#00b4d8',
         asteroidGlow: '#0096c7',
@@ -56,8 +54,7 @@ const LEVEL_THEMES = {
     3: {
         name: 'FIRE',
         accent: '#ff6d00',
-        bgClear: 'rgba(20, 4, 2, 0.35)',
-        bgGrad: ['#140302', '#380b04'],
+        bgClear: 'rgba(24, 5, 2, 0.35)',
         asteroidFill: '#290805',
         asteroidStroke: '#ff5400',
         asteroidGlow: '#ff3d00',
@@ -70,8 +67,7 @@ const LEVEL_THEMES = {
     4: {
         name: 'DESERT',
         accent: '#ffb703',
-        bgClear: 'rgba(22, 14, 4, 0.35)',
-        bgGrad: ['#140c03', '#3b2408'],
+        bgClear: 'rgba(26, 16, 4, 0.35)',
         asteroidFill: '#2b1906',
         asteroidStroke: '#e09f3e',
         asteroidGlow: '#ffb703',
@@ -84,8 +80,7 @@ const LEVEL_THEMES = {
     5: {
         name: 'SAKURA',
         accent: '#ff85c0',
-        bgClear: 'rgba(22, 7, 24, 0.35)',
-        bgGrad: ['#140519', '#39113d'],
+        bgClear: 'rgba(26, 8, 28, 0.35)',
         asteroidFill: '#290b2d',
         asteroidStroke: '#ff70a6',
         asteroidGlow: '#ff5d8f',
@@ -98,8 +93,7 @@ const LEVEL_THEMES = {
     6: {
         name: 'SNOW',
         accent: '#caf0f8',
-        bgClear: 'rgba(5, 16, 26, 0.35)',
-        bgGrad: ['#04101c', '#13314c'],
+        bgClear: 'rgba(6, 20, 34, 0.35)',
         asteroidFill: '#0c2236',
         asteroidStroke: '#90e0ef',
         asteroidGlow: '#ade8f4',
@@ -112,8 +106,7 @@ const LEVEL_THEMES = {
     7: {
         name: '2012 AVENGERS',
         accent: '#38bdf8',
-        bgClear: 'rgba(6, 12, 28, 0.35)',
-        bgGrad: ['#050a1c', '#182854'],
+        bgClear: 'rgba(7, 15, 36, 0.35)',
         asteroidFill: '#101b38',
         asteroidStroke: '#60a5fa',
         asteroidGlow: '#3b82f6',
@@ -126,8 +119,7 @@ const LEVEL_THEMES = {
     8: {
         name: 'ROBOTS',
         accent: '#39ff14',
-        bgClear: 'rgba(4, 15, 12, 0.35)',
-        bgGrad: ['#030d0b', '#0b2922'],
+        bgClear: 'rgba(5, 18, 14, 0.35)',
         asteroidFill: '#0a1f1b',
         asteroidStroke: '#00f5d4',
         asteroidGlow: '#39ff14',
@@ -140,8 +132,7 @@ const LEVEL_THEMES = {
     9: {
         name: 'JUJUTSU KAISEN',
         accent: '#c77dff',
-        bgClear: 'rgba(13, 4, 24, 0.35)',
-        bgGrad: ['#090214', '#270949'],
+        bgClear: 'rgba(16, 5, 30, 0.35)',
         asteroidFill: '#1a0633',
         asteroidStroke: '#9d4edd',
         asteroidGlow: '#7b2cbf',
@@ -154,8 +145,7 @@ const LEVEL_THEMES = {
     10: {
         name: 'FINAL BOSS',
         accent: '#ff2a55',
-        bgClear: 'rgba(22, 3, 12, 0.35)',
-        bgGrad: ['#120108', '#380519'],
+        bgClear: 'rgba(26, 4, 14, 0.35)',
         asteroidFill: '#260412',
         asteroidStroke: '#ff4d6d',
         asteroidGlow: '#ff2a55',
@@ -220,7 +210,9 @@ window.addEventListener('mouseup', () => {
     mouse.down = false;
 });
 
-restartBtn.addEventListener('click', resetGame);
+if (restartBtn) {
+    restartBtn.addEventListener('click', resetGame);
+}
 
 function triggerShake(amount = 7) {
     screenShake = Math.max(screenShake, amount);
@@ -237,14 +229,14 @@ function showLevelBanner(newLevel) {
     clearTimeout(bannerTimeout);
     bannerTimeout = setTimeout(() => {
         levelBannerEl.classList.add('hidden');
-    }, 2000);
+    }, 2200);
 }
 
 function spawnBoss() {
     boss = {
         x: canvas.width / 2,
-        y: 110,
-        vx: 2.1,
+        y: 120,
+        vx: 2.2,
         vy: 0,
         radius: 56,
         angle: Math.PI / 2,
@@ -259,7 +251,6 @@ function handleLevelEnter(newLevel) {
     showLevelBanner(newLevel);
 
     if (newLevel === 10) {
-        // Level 10: Final boss with asteroids, no smaller alien ships
         enemies = [];
         if (!boss) spawnBoss();
     } else {
@@ -275,6 +266,70 @@ function checkLevelUp() {
         health = Math.min(100, health + 15);
         if (healthEl) healthEl.innerText = health;
         handleLevelEnter(level);
+    }
+}
+
+function getEdgeSpawn() {
+    const edge = Math.floor(Math.random() * 4);
+    if (edge === 0) return { x: Math.random() * canvas.width, y: -35 };
+    if (edge === 1) return { x: canvas.width + 35, y: Math.random() * canvas.height };
+    if (edge === 2) return { x: Math.random() * canvas.width, y: canvas.height + 35 };
+    return { x: -35, y: Math.random() * canvas.height };
+}
+
+function spawnSingleAsteroid(t) {
+    const pos = getEdgeSpawn();
+    const aimSpread = 340 - t * 140;
+    const angle = Math.atan2(
+        player.y - pos.y + (Math.random() - 0.5) * aimSpread,
+        player.x - pos.x + (Math.random() - 0.5) * aimSpread
+    );
+    const speed = 1.45 + t * 2.3 + Math.random() * (1.0 + t * 1.1);
+    const radius = 16 + Math.random() * 18;
+
+    const vertices = [];
+    const points = 8;
+    for (let i = 0; i < points; i++) {
+        const a = (i / points) * Math.PI * 2;
+        const r = radius * (0.72 + Math.random() * 0.45);
+        vertices.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+
+    asteroids.push({
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius,
+        hp: Math.max(1, Math.round(radius / 12)),
+        vertices,
+        rot: 0,
+        rotSpeed: (Math.random() - 0.5) * (0.03 + t * 0.03)
+    });
+}
+
+function spawnSingleEnemy(t) {
+    const pos = getEdgeSpawn();
+    const speed = 1.4 + t * 1.8 + Math.random() * 0.35;
+    enemies.push({
+        x: pos.x,
+        y: pos.y,
+        speed,
+        radius: 16,
+        hp: level >= 6 ? 2 : 1
+    });
+}
+
+function seedInitialWave() {
+    const t = Math.min(Math.max((level - 1) / 9, 0), 1);
+    if (level === 10) {
+        if (!boss) spawnBoss();
+        spawnSingleAsteroid(t);
+        spawnSingleAsteroid(t);
+    } else {
+        spawnSingleAsteroid(t);
+        spawnSingleAsteroid(t);
+        spawnSingleEnemy(t);
     }
 }
 
@@ -302,74 +357,29 @@ function resetGame() {
     if (scoreEl) scoreEl.innerText = score;
     if (healthEl) healthEl.innerText = health;
     if (gameOverEl) gameOverEl.classList.add('hidden');
-}
 
-function getEdgeSpawn() {
-    const edge = Math.floor(Math.random() * 4);
-    if (edge === 0) return { x: Math.random() * canvas.width, y: -35 };
-    if (edge === 1) return { x: canvas.width + 35, y: Math.random() * canvas.height };
-    if (edge === 2) return { x: Math.random() * canvas.width, y: canvas.height + 35 };
-    return { x: -35, y: Math.random() * canvas.height };
+    seedInitialWave();
 }
 
 function spawnEntities() {
-    // Progress factor from 0.0 (Level 1, easiest) to 1.0 (Level 10+)
     const t = Math.min(Math.max((level - 1) / 9, 0), 1);
 
     const asteroidSpawnChance = level === 10
-        ? 0.036
-        : 0.016 + t * 0.044;
+        ? 0.038
+        : 0.022 + t * 0.042;
 
     const enemySpawnChance = level === 10
-        ? 0 // No smaller alien ships on Level 10
-        : 0.009 + t * 0.031;
+        ? 0
+        : 0.015 + t * 0.028;
 
-    // Asteroids
     if (Math.random() < asteroidSpawnChance) {
-        const pos = getEdgeSpawn();
-        const aimSpread = 340 - t * 140; // Slightly tighter aim at higher levels
-        const angle = Math.atan2(
-            player.y - pos.y + (Math.random() - 0.5) * aimSpread,
-            player.x - pos.x + (Math.random() - 0.5) * aimSpread
-        );
-        const speed = 1.4 + t * 2.4 + Math.random() * (1.2 + t * 1.2);
-        const radius = 16 + Math.random() * 18;
-
-        const vertices = [];
-        const points = 8;
-        for (let i = 0; i < points; i++) {
-            const a = (i / points) * Math.PI * 2;
-            const r = radius * (0.72 + Math.random() * 0.45);
-            vertices.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-        }
-
-        asteroids.push({
-            x: pos.x,
-            y: pos.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            radius,
-            hp: Math.max(1, Math.round(radius / 12)),
-            vertices,
-            rot: 0,
-            rotSpeed: (Math.random() - 0.5) * (0.03 + t * 0.03)
-        });
+        spawnSingleAsteroid(t);
     }
 
-    // Smaller Alien Ships (Levels 1-9 only)
     if (level < 10 && Math.random() < enemySpawnChance) {
-        const pos = getEdgeSpawn();
-        const speed = 1.35 + t * 1.85 + Math.random() * 0.4;
-        enemies.push({
-            x: pos.x,
-            y: pos.y,
-            speed,
-            radius: 16,
-            hp: level >= 6 ? 2 : 1
-        });
+        spawnSingleEnemy(t);
     }
 
-    // Green Health Bottle every 12.5s
     if (Date.now() - lastBottleSpawn >= BOTTLE_SPAWN_MS && healthBottles.length === 0) {
         const pos = getEdgeSpawn();
         const targetX = canvas.width * (0.25 + Math.random() * 0.5);
@@ -426,7 +436,6 @@ function update() {
         lastShot = Date.now();
     }
 
-    // Bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
         b.x += b.vx;
@@ -436,7 +445,6 @@ function update() {
         }
     }
 
-    // Health Bottles (shoot for +35 HP)
     for (let i = healthBottles.length - 1; i >= 0; i--) {
         const hb = healthBottles[i];
         hb.x += hb.vx;
@@ -463,7 +471,6 @@ function update() {
         }
     }
 
-    // Asteroids
     for (let i = asteroids.length - 1; i >= 0; i--) {
         const a = asteroids[i];
         a.x += a.vx;
@@ -506,7 +513,6 @@ function update() {
         }
     }
 
-    // Smaller Alien Ships (Levels 1-9)
     for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
@@ -545,7 +551,6 @@ function update() {
         }
     }
 
-    // Level 10 Final Boss
     if (level === 10 && boss) {
         boss.bob += 0.03;
         boss.x += boss.vx;
@@ -562,7 +567,6 @@ function update() {
 
         boss.angle = Math.atan2(player.y - boss.y, player.x - boss.x);
 
-        // Player collision with boss
         if (Math.hypot(player.x - boss.x, player.y - boss.y) < player.radius + boss.radius * 0.85) {
             health -= 30;
             if (healthEl) healthEl.innerText = Math.max(0, health);
@@ -574,7 +578,6 @@ function update() {
             }
         }
 
-        // Bullets hitting boss
         for (let j = bullets.length - 1; j >= 0; j--) {
             const b = bullets[j];
             if (Math.hypot(b.x - boss.x, b.y - boss.y) < boss.radius + 4) {
@@ -588,7 +591,6 @@ function update() {
                     triggerShake(18);
                     createExplosion(boss.x, boss.y, ['#ff2a55', '#ffb703', '#38bdf8', '#ffffff'], 55);
                     boss = null;
-                    // Advance past Level 10 into endless scaling after defeating the boss
                     level += 1;
                     if (levelEl) levelEl.innerText = level;
                     handleLevelEnter(level);
@@ -598,7 +600,6 @@ function update() {
         }
     }
 
-    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
@@ -610,28 +611,10 @@ function update() {
     spawnEntities();
 }
 
-function drawBackground(theme) {
-    ctx.fillStyle = theme.bgClear;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Subtle radial space glow matching the active theme
-    const grad = ctx.createRadialGradient(
-        canvas.width * 0.5,
-        canvas.height * 0.4,
-        40,
-        canvas.width * 0.5,
-        canvas.height * 0.5,
-        Math.max(canvas.width, canvas.height) * 0.75
-    );
-    grad.addColorStop(0, `${theme.bgGrad[1]}22`);
-    grad.addColorStop(1, `${theme.bgGrad[0]}33`);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-}
-
 function draw() {
     const theme = getTheme(level);
-    drawBackground(theme);
+    ctx.fillStyle = theme.bgClear;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.save();
     if (screenShake > 0) {
@@ -706,7 +689,7 @@ function draw() {
     ctx.stroke();
     ctx.restore();
 
-    // Asteroids (themed)
+    // Asteroids
     asteroids.forEach(a => {
         ctx.save();
         ctx.translate(a.x, a.y);
@@ -728,7 +711,7 @@ function draw() {
         ctx.restore();
     });
 
-    // Smaller Alien Ships (themed)
+    // Smaller Alien Ships
     enemies.forEach(e => {
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
         ctx.save();
@@ -751,7 +734,7 @@ function draw() {
         ctx.restore();
     });
 
-    // Level 10 Final Boss + Health Bar
+    // Level 10 Final Boss + HP Bar
     if (level === 10 && boss) {
         ctx.save();
         ctx.translate(boss.x, boss.y);
@@ -765,4 +748,67 @@ function draw() {
         ctx.beginPath();
         ctx.moveTo(58, 0);
         ctx.lineTo(14, -44);
-        ctx.lineTo(-38, -5
+        ctx.lineTo(-38, -50);
+        ctx.lineTo(-22, -18);
+        ctx.lineTo(-48, 0);
+        ctx.lineTo(-22, 18);
+        ctx.lineTo(-38, 50);
+        ctx.lineTo(14, 44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.arc(4, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const barW = Math.min(360, canvas.width * 0.6);
+        const barH = 12;
+        const barX = (canvas.width - barW) / 2;
+        const barY = 64;
+        const hpRatio = Math.max(0, boss.hp / boss.maxHp);
+
+        ctx.fillStyle = 'rgba(10, 5, 15, 0.8)';
+        ctx.fillRect(barX, barY, barW, barH);
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(barX, barY, barW * hpRatio, barH);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(barX, barY, barW, barH);
+    }
+
+    // Particles
+    particles.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = p.color === '#0b0b0d' || p.color === '#111111' || p.color === '#1a0505' ? 0 : 10;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size || 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+}
+
+function endGame() {
+    isGameOver = true;
+    if (finalScoreEl) finalScoreEl.innerText = score;
+    if (gameOverEl) gameOverEl.classList.remove('hidden');
+}
+
+function gameLoop() {
+    if (!isGameOver) {
+        update();
+        draw();
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+applyThemeToPage(level);
+seedInitialWave();
+gameLoop();
