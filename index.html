@@ -12,15 +12,19 @@
         <div>SCORE: <span id="score">0</span></div>
         <div>HEALTH: <span id="health">100</span>%</div>
     </div>
-    <div id="level-banner" class="hidden" style="position:fixed;top:18%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold;letter-spacing:3px;text-shadow:0 0 18px #00f3ff;pointer-events:none;">
-        LEVEL <span id="banner-level">2</span>
+
+    <div id="level-banner" class="hidden">
+        <div id="banner-title">LEVEL <span id="banner-level">1</span> - DEFAULT</div>
+        <div id="banner-unlock">Sector 01 - Standard Patrol</div>
     </div>
+
     <div id="game-over" class="hidden">
         <h1>SYSTEM FAILURE</h1>
         <p>Final Score: <span id="final-score">0</span></p>
         <button id="restart-btn">REBOOT SYSTEM</button>
     </div>
+
     <canvas id="gameCanvas"></canvas>
-    <script src="game.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
