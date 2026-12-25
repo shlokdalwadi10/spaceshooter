@@ -41,7 +41,7 @@ canvas {
     text-align: center;
     pointer-events: none;
     z-index: 6;
-    background: rgba(4, 10, 24, 0.78);
+    background: rgba(4, 10, 24, 0.82);
     border: 2px solid currentColor;
     padding: 14px 28px;
     border-radius: 10px;
@@ -68,23 +68,33 @@ canvas {
     left: 50%;
     transform: translate(-50%, -50%);
     text-align: center;
-    background: rgba(2, 8, 19, 0.94);
+    background: rgba(2, 8, 19, 0.95);
     border: 2px solid currentColor;
-    box-shadow: 0 0 30px currentColor;
+    box-shadow: 0 0 32px currentColor;
     padding: 36px 44px;
     border-radius: 10px;
     z-index: 10;
 }
 
+#game-over.victory {
+    border-color: #39ff14;
+    box-shadow: 0 0 36px #39ff14;
+}
+
+#game-over.victory h1 {
+    color: #39ff14;
+    text-shadow: 0 0 20px #39ff14;
+}
+
 #game-over h1 {
-    font-size: 34px;
+    font-size: 36px;
     margin-bottom: 10px;
     text-shadow: 0 0 15px currentColor;
 }
 
 #game-over p {
     font-size: 18px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     color: #ffffff;
 }
 
